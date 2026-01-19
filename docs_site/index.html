@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Early Fraud Detection in Public Aid</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,500;8..60,700&family=Space+Grotesk:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="fade-in">
+      <h1>Early Fraud Detection in Public Aid</h1>
+      <p class="tagline">
+        A transparent, end‑to‑end AI pipeline that ranks public aid transactions
+        by risk, explains why they are suspicious, and preserves every model
+        iteration for auditability.
+      </p>
+      <div class="stats">
+        <div class="stat-card">
+          <strong>$233–$521B</strong>
+          GAO’s estimated annual federal fraud losses (FY 2018–2022).
+        </div>
+        <div class="stat-card">
+          <strong>$2.8T</strong>
+          Estimated improper payments since 2003.
+        </div>
+        <div class="stat-card">
+          <strong>$140B+</strong>
+          CMS improper payments reported in 2024.
+        </div>
+        <div class="stat-card">
+          <strong>$1B+</strong>
+          Federal student aid fraud prevented in a single year.
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="section-card fade-in">
+        <h2>Problem Statement</h2>
+        <p>
+          Public aid programs must balance speed, fairness, and integrity. Fraud
+          and improper payments drain limited resources, delay legitimate claims,
+          and erode trust. This project focuses on early detection so agencies
+          can prioritize audits on the most suspicious transactions.
+        </p>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>How I Quantify Fraud</h2>
+        <p>
+          Fraud is modeled as a combination of unusually risky behaviors: very
+          large amounts, short time between claims, repeated anomalies, and
+          coordinated device‑sharing patterns. The system produces a fraud score
+          (anomaly), a suspicious flag, and a supervised fraud probability so
+          human reviewers can validate before enforcement.
+        </p>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>Inputs and Features</h2>
+        <div class="pipeline">
+          <div class="step">
+            <strong>Raw inputs</strong><br />
+            transaction_id, user_id, program_type, region, amount, date,
+            device_id, history_score, time_between_claims, reported_anomalies.
+          </div>
+          <div class="step">
+            <strong>Behavioral features</strong><br />
+            claim velocity, claim timing, user/device/region counts, program and
+            region diversity, amount z‑scores, rolling 7/30‑day counts and
+            amounts.
+          </div>
+          <div class="step">
+            <strong>Normalization</strong><br />
+            one‑hot encoding for categorical fields, z‑score scaling for
+            numerics, median/mode imputation for missing values.
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>System Diagram (In Words)</h2>
+        <p>
+          Input transactions → schema validation → imputation → one‑hot encoding
+          + standardization → behavioral feature engineering → Isolation Forest
+          fraud score → suspicious flag → supervised classifier (if labels
+          exist) → probability + thresholded fraud label → clustering + graph
+          analysis → audit recommendations + visualizations → saved artifacts.
+        </p>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>Core Metrics and Why ROC‑AUC Matters</h2>
+        <div class="metrics">
+          <div class="metric-pill">Accuracy: overall correctness.</div>
+          <div class="metric-pill">Precision: how many flagged are truly fraud.</div>
+          <div class="metric-pill">Recall: how many fraud cases are caught.</div>
+          <div class="metric-pill">F1: balance of precision and recall.</div>
+          <div class="metric-pill">ROC‑AUC: ranking quality across thresholds.</div>
+        </div>
+        <p>
+          ROC‑AUC is prioritized because agencies may choose different thresholds
+          depending on staffing and budget. A high ROC‑AUC means the model ranks
+          true fraud above non‑fraud reliably, before any cutoff is chosen.
+        </p>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>Iteration Journey</h2>
+        <div class="iterations">
+          <div class="iter-card">
+            <h3>V1 — Baseline</h3>
+            <ul>
+              <li>Isolation Forest + Random Forest.</li>
+              <li>ROC‑AUC 0.6328, default recall 0.5025.</li>
+              <li>Strength: stable pipeline. Weakness: weak separability.</li>
+            </ul>
+          </div>
+          <div class="iter-card">
+            <h3>V2 — Precision‑Constrained Recall</h3>
+            <ul>
+              <li>Threshold tuned with precision ≥ 0.30.</li>
+              <li>Recall 0.6439, precision 0.3194, ROC‑AUC 0.6329.</li>
+              <li>Strength: higher detection with controlled false positives.</li>
+            </ul>
+          </div>
+          <div class="iter-card">
+            <h3>V3 — Stronger Generator + Features</h3>
+            <ul>
+              <li>Fraud rings, burst timing, richer behavioral features.</li>
+              <li>ROC‑AUC 0.7615, default precision 0.6324, recall 0.4935.</li>
+              <li>Strength: major ranking improvement.</li>
+            </ul>
+          </div>
+          <div class="iter-card">
+            <h3>V4 — Best ROC‑AUC Focus</h3>
+            <ul>
+              <li>Added HistGradientBoosting candidate.</li>
+              <li>ROC‑AUC 0.7616, default precision 0.6736, recall 0.4708.</li>
+              <li>Finding: ranking plateaued; data separability limits.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>What Went Well vs. What’s Next</h2>
+        <p>
+          The biggest gains came from improving data realism and behavioral
+          features, which lifted ROC‑AUC from ~0.63 to ~0.76. The next frontier
+          is richer signals (verified income, household composition, provider or
+          merchant IDs, cross‑program linkage) plus calibration and fairness
+          checks to ensure equitable error rates.
+        </p>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>Visual Evidence</h2>
+        <div class="gallery">
+          <figure>
+            <img src="assets/roc_curve.png" alt="ROC curve" />
+            <figcaption>ROC curve (Model 4)</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/pr_curve.png" alt="Precision-recall curve" />
+            <figcaption>Precision‑Recall curve (Model 4)</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/confusion_matrix.png" alt="Confusion matrix" />
+            <figcaption>Confusion matrix (Model 4)</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/feature_importance.png" alt="Feature importance" />
+            <figcaption>Top feature importances</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/fraud_score_histogram.png" alt="Fraud score histogram" />
+            <figcaption>Fraud score distribution</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/cluster_region_heatmap.png" alt="Cluster heatmap" />
+            <figcaption>Cluster‑region heatmap</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>Artifacts Produced</h2>
+        <ul class="list">
+          <li>Transaction‑level table with fraud score and flags.</li>
+          <li>Cluster and region summaries.</li>
+          <li>Audit recommendation list.</li>
+          <li>Saved models, logs, metrics tables, and charts per run.</li>
+        </ul>
+      </section>
+
+      <section class="section-card fade-in">
+        <h2>Documentation & Links</h2>
+        <p>
+          Narrative: <em>Track II PDF narrative draft</em><br />
+          Video: <em>Link to be added</em><br />
+          Originality certificate: <em>To be added</em>
+        </p>
+      </section>
+
+      <section class="footer">
+        <p>
+          Built by Arjun K. Shah — 2025 AI Challenge submission (Track II).
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

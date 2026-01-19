@@ -1,33 +1,62 @@
 # Early Fraud Detection in Public Aid (Final)
 
-This folder is a clean, versioned training protocol for fraud detection. Each model run is stored in its own folder with full artifacts: logs, charts, tables, models, data snapshots, and metrics.
+This folder is a clean, versioned training protocol for detecting fraud risk in public aid
+transactions. It runs end-to-end on real data (if you have it) or on a synthetic dataset that
+matches the required schema. Every run saves a complete artifact set: data snapshots, models,
+metrics, plots, logs, and audit recommendations.
 
-## Quick Start (Model 1)
+## What This Includes
+
+- Full pipeline: preprocessing -> anomaly detection -> supervised classification -> clustering ->
+  graph analysis -> recommendations -> visualizations.
+- Versioned runs: each model iteration lives under `outputs/<run-name>/`.
+- Documentation: iteration log, fraud definition notes, and the Track II submission narrative.
+- Documentation site: a static site in `docs_site/` with charts and a visual walkthrough.
+
+## Requirements
+
+Install dependencies in a virtual environment:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+```
+
+## Quick Start (Model 1 Baseline)
+
+```bash
 python src/main.py --generate-synthetic --output-dir outputs --run-name model_1
 ```
 
-To maximize recall while enforcing a minimum precision, use:
+## Recommended Runs
+
+Recall-optimized with precision floor:
 
 ```bash
 python src/main.py --generate-synthetic --output-dir outputs --run-name model_2 --optimize-metric recall --min-precision 0.30
 ```
 
-Model 3 (stronger signal + features):
+Stronger signal + richer features:
 
 ```bash
 python src/main.py --generate-synthetic --output-dir outputs --run-name model_3 --optimize-metric recall --min-precision 0.30
 ```
 
-Model 4 (best ROC-AUC focus):
+Best ROC-AUC focus:
 
 ```bash
 python src/main.py --generate-synthetic --output-dir outputs --run-name model_4 --optimize-metric recall --min-precision 0.30
 ```
+
+## Key Parameters
+
+- `--rows`: number of synthetic rows (default 50000).
+- `--contamination`: Isolation Forest contamination rate (default 0.05).
+- `--anomaly-threshold`: suspicious flag cutoff for fraud_score (default 0.70).
+- `--optimize-metric`: threshold tuning objective (`f1` or `recall`).
+- `--min-precision`: precision floor during threshold search (e.g., 0.30).
+- `--run-name`: folder name for a versioned run under `outputs/`.
 
 ## Expected Input Schema
 
@@ -46,10 +75,10 @@ Required columns:
 Optional column:
 - fraud_label (0/1)
 
-## Outputs per Run
+## Outputs Per Run
 
-Stored under `final/outputs/<run-name>/`:
-- `synthetic_data.csv`
+Stored under `outputs/<run-name>/`:
+- `synthetic_data.csv` (if generated)
 - `data_snapshot.csv`
 - `transaction_level.csv`
 - `cluster_summary.csv`
@@ -58,17 +87,29 @@ Stored under `final/outputs/<run-name>/`:
 - `metrics.json`
 - `run_summary.json`
 - `models/*`
-- `plots/*`
-- `tables/*`
+- `plots/*` (ROC, PR, confusion matrix, feature importance, etc.)
+- `tables/*` (metrics_table, classification_report, curve data)
 - `run.log`
 
 ## Documentation
 
-- `docs/ITERATIONS.md` for model-by-model changes and metrics.
-- `docs/FRAUD_DEFINITION.md` for operational definitions and industry alignment.
+- `docs/INSIGHTS.md` for detailed iteration analysis.
+- `docs/ITERATIONS.md` for model-by-model changes and run commands.
+- `docs/FRAUD_DEFINITION.md` for operational definitions and alignment notes.
+- `docs/submission_track2.md` for the Track II narrative.
+- `docs_site/` for the static documentation site with charts.
+
+## How It Works (Short Version)
+
+1) Preprocess and encode features.
+2) Isolation Forest generates a fraud_score and suspicious flag.
+3) If labels exist, a supervised model outputs fraud_probability.
+4) Thresholds are tuned to maximize recall under a precision floor.
+5) Clustering and graph analysis surface systemic risk patterns.
+6) Artifacts and plots are saved for auditability.
 
 ## Notes
 
-- Isolation Forest provides anomaly scores and flags.
-- Random Forest provides supervised probabilities when labels exist.
-- Thresholds are optimized for F1 or recall.
+- Unsupervised scores are always produced; supervised outputs require labels.
+- ROC-AUC is prioritized for model selection because it measures ranking quality.
+- All runs are reproducible: same config -> same artifacts.

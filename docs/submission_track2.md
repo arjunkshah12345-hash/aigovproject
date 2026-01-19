@@ -1,4 +1,4 @@
-# Track II Submission Draft (PDF Content)
+# Track II Submission Draft (PDF Content) - Writeup (Video Script is at Line 124)
 
 ## Project Title
 Early Fraud Detection in Public Aid
@@ -118,3 +118,190 @@ This submission includes a complete pipeline and a model‑training protocol tha
 - The project submission is original content created by the team specifically for the Challenge.
 - All AI tools or technologies used are identified and credited.
 - All research and artifacts (maps, photos, etc.) are identified and credited.
+
+-------------------------------------
+
+Video Script: 
+
+Hi, my name is Arjun Shah, and I built an AI system called “Early Fraud Detection in Public Aid.”
+
+  Public aid programs are essential—but fraud and improper payments are a persistent problem. When fraud happens, it doesn’t just cost money; it delays legitimate claims, drains program capacity, and reduces
+  trust in public systems. My goal was to build a system that detects fraud earlier, ranks risky transactions, and provides transparent outputs so auditors can act quickly and responsibly.
+
+  This is not just a model—it’s a full pipeline. It’s designed to run on real datasets or on a synthetic dataset that matches the public‑aid transaction schema. The dataset schema includes:
+
+  - transaction_id
+  - user_id
+  - program_type
+  - region
+  - amount
+  - date
+  - device_id
+  - history_score
+  - time_between_claims
+  - reported_anomalies
+  - optional fraud_label
+
+  I structured the pipeline around two principles:
+
+  1. Fraud signals are behavioral patterns, not single fields.
+  2. All decisions must be auditable, reproducible, and documented.
+
+  How I quantify fraud
+  In synthetic data, I define fraud based on a combination of risky signals. These include very high claim amounts, unusually short time between claims, repeated anomalies, and coordinated activity patterns
+  like shared devices or bursts of claims in the same region. That “fraud signal” is converted into a probability and sampled into a binary label.
+
+  In real data, the system never blindly declares fraud. It produces a fraud probability and a suspicious flag, so a human auditor can confirm.
+
+  Pipeline Steps (Technical Walkthrough)
+
+  Step 1: Preprocessing
+  I validate the schema, coerce dates, and fill missing values—median for numerical fields, most‑frequent for categorical. I one‑hot encode categorical fields (program_type, region, device_id) and
+  standardize numeric fields with z‑score scaling.
+
+  Step 2: Feature Engineering
+  I generate behavioral features that capture the actual risk patterns:
+
+  Velocity and timing:
+
+  - claim_velocity
+  - claim_month
+  - claim_dayofweek
+  - is_weekend
+
+  Frequency and repetition:
+
+  - user_claim_count
+  - device_claim_count
+  - region_claim_count
+  - user_claim_frequency
+
+  Diversity and linkage:
+
+  - user_program_diversity
+  - user_region_diversity
+  - device_user_count
+
+  Amount behavior:
+
+  - amount_per_history
+  - user_amount_mean
+  - user_amount_std
+  - amount_zscore_user
+
+  Rolling temporal windows:
+
+  - user_claims_7d
+  - user_claims_30d
+  - user_amount_7d_mean
+  - user_amount_30d_mean
+
+  These features matter because fraud is often a deviation from a person’s normal behavior, not a single isolated transaction.
+
+  Step 3: Unsupervised Anomaly Detection
+  I run an Isolation Forest with:
+
+  - n_estimators = 300
+  - contamination = 0.05
+  - fixed random seed
+
+  This model learns the “shape” of normal transactions. The anomaly score is normalized to a fraud_score between 0 and 1. If fraud_score ≥ 0.70, I flag the transaction as suspicious.
+
+  Step 4: Supervised Classification (if labels exist)
+  If fraud labels exist, I append the fraud_score as an extra feature and train a supervised model. I compare three candidates:
+
+  Random Forest:
+
+  - n_estimators=600
+  - max_depth=16
+  - min_samples_leaf=2
+  - class_weight=balanced_subsample
+
+  Extra Trees:
+
+  - n_estimators=600
+  - max_depth=18
+  - min_samples_leaf=2
+  - class_weight=balanced
+
+  HistGradientBoosting:
+
+  - max_depth=6
+  - learning_rate=0.08
+  - max_iter=300
+  - class‑weighted sample weights
+
+  I choose the best model by ROC‑AUC on a held‑out test split.
+
+  Step 5: Threshold Optimization
+  I tune thresholds from 0.05 to 0.95 in 0.005 increments. My optimization goal is: maximize recall while enforcing a precision floor (typically ≥ 0.30). That keeps detection high while preventing
+  operational overload.
+
+  Step 6: Systemic Risk Analysis
+  I cluster suspicious transactions using KMeans and build a shared‑device graph to surface coordinated networks. This reveals systemic fraud rings rather than just isolated events.
+
+  Step 7: Outputs and Artifacts
+  Every run saves:
+
+  - transaction_level.csv
+  - cluster_summary.csv
+  - region_summary.csv
+  - audit_recommendations.csv
+  - metrics.json
+  - tables/metrics_table.csv
+  - plots (ROC, PR, confusion matrix, feature importance, fraud score histogram)
+  - models and preprocessors
+  - run.log and run_summary.json
+
+  This gives a full audit trail for every iteration.
+
+  Metrics Explained
+  I track five key metrics:
+
+  - Accuracy: overall correctness (not reliable when fraud is rare).
+  - Precision: of the flagged claims, how many are fraud.
+  - Recall: of all fraud cases, how many are caught.
+  - F1: balance between precision and recall.
+  - ROC‑AUC: ranking quality across all thresholds.
+
+  I prioritize ROC‑AUC because it measures whether the model consistently ranks fraud above non‑fraud, independent of the threshold policy.
+
+  Iteration Journey (V1 → V4)
+
+  V1 — Baseline
+  Models: Isolation Forest + Random Forest.
+  Synthetic data: basic signals only.
+  Results: ROC‑AUC 0.6328, default recall 0.5025.
+  Analysis: The pipeline worked, but the fraud signal was weak. The model could not reliably separate fraud from normal claims.
+
+  V2 — Precision‑Constrained Thresholding
+  Change: threshold tuning with precision floor ≥ 0.30.
+  Results: recall increased to 0.6439 with precision 0.3194; ROC‑AUC stayed 0.6329.
+  Analysis: I improved operational recall, but the ranking quality didn’t change. The bottleneck was still the data.
+
+  V3 — Stronger Generator + Richer Features
+  Change: I injected coordinated fraud rings: shared device IDs, burst dates, and risky program/region concentration.
+  I added rolling windows, z‑scores, and diversity features.
+  Results: ROC‑AUC jumped to 0.7615. Default precision 0.6324, default recall 0.4935.
+  Analysis: The biggest jump came from data realism and feature engineering. This proved that stronger behavior signals improve ranking quality more than switching algorithms.
+
+  V4 — Best ROC‑AUC Focus
+  Change: I added HistGradientBoosting and expanded rolling amount features.
+  Issue: HistGradientBoosting requires dense input while one‑hot encoding produces sparse matrices.
+  Fix: I added conditional conversion to dense arrays only for that model.
+  Results: ROC‑AUC plateaued at 0.7616. Default precision 0.6736, recall 0.4708.
+  Analysis: ROC‑AUC was flat. That means the ceiling is the data’s separability, not the model class.
+
+  What Went Well
+  The most successful decision was improving the synthetic generator and adding behavioral features. That created the largest improvement in ROC‑AUC. The full artifact logging also made every improvement
+  measurable and defensible.
+
+  Areas for Improvement
+  To exceed ROC‑AUC ~0.76, I would need richer, real‑world signals: verified income, household composition, provider or merchant IDs, and cross‑program linkages. I would also add calibration,
+  cross‑validation, and fairness checks across regions and programs to ensure responsible deployment.
+
+  Closing
+  That’s my project. I built a transparent, reproducible fraud‑detection pipeline, iterated through multiple versions, and documented every change with full outputs and metrics. It is designed to be
+  auditable, explainable, and ready for real‑world adaptation.
+
+  My name is Arjun Shah, and this is Early Fraud Detection in Public Aid.
